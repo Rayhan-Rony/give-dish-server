@@ -28,6 +28,7 @@ async function run() {
     await client.connect();
     const db = client.db("giveDish");
     const donationCollection = db.collection("donations");
+    const userCollection = db.collection("users");
 
     // get all donations and also using limit
     app.get("/donations", async (req, res) => {
@@ -57,10 +58,44 @@ async function run() {
           return res.status(404).json({ message: "Donation not found" });
         }
 
-        res.json(donation);
+        res.send(donation);
       } catch (error) {
         console.error("Error fetching donation by ID:", error);
         res.status(500).json({ message: "Server error" });
+      }
+    });
+    // ✅ POST API to add user with role
+    app.post("/users", async (req, res) => {
+      const user = req.body; // expects: { name, email, role }
+
+      if (!user?.email || !user?.role) {
+        return res
+          .status(400)
+          .json({ message: "Email and role are required." });
+      }
+
+      const existing = await userCollection.findOne({ email: user.email });
+      if (existing) {
+        return res.status(409).json({ message: "User already exists." });
+      }
+
+      const result = await userCollection.insertOne(user);
+      res.status(201).json(result);
+    });
+    app.get("/users", async (req, res) => {
+      try {
+        const email = req.query.email;
+
+        if (!email) {
+          return res.status(400).send({ message: "Email query is required" });
+        }
+
+        const user = await db.collection("users").findOne({ email });
+
+        res.send(user);
+      } catch (error) {
+        console.error("Failed to get user:", error);
+        res.status(500).send({ message: "Internal server error" });
       }
     });
 
