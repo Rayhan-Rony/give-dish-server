@@ -122,6 +122,23 @@ async function run() {
         res.status(500).send({ message: "Internal server error" });
       }
     });
+    // GET /users/role/:email
+    app.get("/users/role/:email", async (req, res) => {
+      try {
+        const email = req.params.email;
+
+        const user = await userCollection.findOne({ email });
+
+        if (!user) {
+          return res.status(404).json({ message: "User not found" });
+        }
+
+        res.send({ role: user.role });
+      } catch (error) {
+        console.error("Error checking user role:", error);
+        res.status(500).send({ message: "Server error" });
+      }
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
