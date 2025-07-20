@@ -41,9 +41,9 @@ async function run() {
         }
 
         const donations = await cursor.toArray();
-        res.json(donations);
+        res.send(donations);
       } catch (error) {
-        res.status(500).json({ error: "Failed to fetch donations" });
+        res.status(500).send({ error: "Failed to fetch donations" });
       }
     });
     // Get single donation by ID
@@ -63,6 +63,30 @@ async function run() {
         console.error("Error fetching donation by ID:", error);
         res.status(500).json({ message: "Server error" });
       }
+    });
+    // POST: add a new donation
+    app.post("/donations", async (req, res) => {
+      const donation = req.body;
+
+      const result = await donationCollection.insertOne(donation);
+      res.status(201).send({
+        message: "Donation added successfully",
+        insertedId: result.insertedId,
+      });
+    });
+
+    // GET /donations/restaurant?email=b@gmail.com
+    app.get("/myDonations", async (req, res) => {
+      const userEmail = req.query.email;
+      if (!userEmail)
+        return res.status(400).send({ message: "Email required" });
+
+      const donations = await donationCollection
+        .find({ email: userEmail })
+        .sort({ created_at: -1 })
+        .toArray();
+
+      res.send(donations);
     });
     // ✅ POST API to add user with role
     app.post("/users", async (req, res) => {
