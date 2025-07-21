@@ -6,6 +6,7 @@ const port = process.env.PORT || 5000;
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 dotenv.config();
+const stripe = require("stripe")(process.env.STRIPE_KEY);
 
 // Middleware
 app.use(cors());
@@ -23,6 +24,7 @@ const client = new MongoClient(uri, {
     deprecationErrors: true,
   },
 });
+
 async function run() {
   try {
     await client.connect();
@@ -106,6 +108,7 @@ async function run() {
       const result = await userCollection.insertOne(user);
       res.status(201).json(result);
     });
+    // get api user Profile
     app.get("/users", async (req, res) => {
       try {
         const email = req.query.email;
@@ -114,7 +117,7 @@ async function run() {
           return res.status(400).send({ message: "Email query is required" });
         }
 
-        const user = await db.collection("users").findOne({ email });
+        const user = await userCollection.findOne({ email });
 
         res.send(user);
       } catch (error) {
@@ -138,6 +141,21 @@ async function run() {
         console.error("Error checking user role:", error);
         res.status(500).send({ message: "Server error" });
       }
+    });
+    app.post("/create-payment-intent", async (req, res) => {
+      const amountInCents = req.body.amount;
+      // Create a PaymentIntent with the order amount and currency
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: amountInCents,
+        currency: "usd",
+        automatic_payment_methods: {
+          enabled: true,
+        },
+      });
+
+      res.send({
+        clientSecret: paymentIntent.client_secret,
+      });
     });
 
     // Send a ping to confirm a successful connection
