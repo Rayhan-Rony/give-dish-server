@@ -31,7 +31,8 @@ async function run() {
     const db = client.db("giveDish");
     const donationCollection = db.collection("donations");
     const userCollection = db.collection("users");
-    const paymentsCollection = db.collection("payments");
+    const paymentCollection = db.collection("payments");
+    const roleCollection = db.collection("roleRequests");
 
     // get all donations and also using limit
     app.get("/donations", async (req, res) => {
@@ -160,13 +161,12 @@ async function run() {
       });
     });
     // post payment info to db
-    // Backend: Express route to save payment info
 
     app.post("/payments", async (req, res) => {
       try {
         const payment = req.body;
 
-        const result = await paymentsCollection.insertOne(payment);
+        const result = await paymentCollection.insertOne(payment);
         res.send({
           success: true,
           message: "Payment recorded successfully",
@@ -178,6 +178,43 @@ async function run() {
           .status(500)
           .send({ success: false, message: "Internal server error" });
       }
+    });
+
+    //  POST API to handle role requests
+    app.post("/roleRequests", async (req, res) => {
+      try {
+        const requestInfo = req.body;
+        const email = requestInfo?.email;
+
+        const result = await db
+          .collection("roleRequests")
+          .insertOne(requestInfo);
+
+        res.send({
+          success: true,
+          message: "Role request submitted successfully",
+          insertedId: result.insertedId,
+        });
+      } catch (error) {
+        console.error("Role request error:", error);
+        res
+          .status(500)
+          .send({ success: false, message: "Internal server error" });
+      }
+    });
+    //  /roleRequests/check?email=user@example.com
+    app.get("/roleRequests/check", async (req, res) => {
+      const email = req.query.email;
+      const existing = await db.collection("roleRequests").findOne({
+        email,
+        status: { $in: ["Pending", "Approved"] },
+      });
+
+      if (existing) {
+        return res.status(200).send({ exists: true, status: existing.status });
+      }
+
+      res.send({ exists: false });
     });
 
     // Send a ping to confirm a successful connection
