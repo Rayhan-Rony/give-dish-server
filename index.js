@@ -31,6 +31,7 @@ async function run() {
     const db = client.db("giveDish");
     const donationCollection = db.collection("donations");
     const userCollection = db.collection("users");
+    const paymentsCollection = db.collection("payments");
 
     // get all donations and also using limit
     app.get("/donations", async (req, res) => {
@@ -142,6 +143,7 @@ async function run() {
         res.status(500).send({ message: "Server error" });
       }
     });
+    // create payment intent for stripe
     app.post("/create-payment-intent", async (req, res) => {
       const amountInCents = req.body.amount;
       // Create a PaymentIntent with the order amount and currency
@@ -156,6 +158,26 @@ async function run() {
       res.send({
         clientSecret: paymentIntent.client_secret,
       });
+    });
+    // post payment info to db
+    // Backend: Express route to save payment info
+
+    app.post("/payments", async (req, res) => {
+      try {
+        const payment = req.body;
+
+        const result = await paymentsCollection.insertOne(payment);
+        res.send({
+          success: true,
+          message: "Payment recorded successfully",
+          insertedId: result.insertedId,
+        });
+      } catch (error) {
+        console.error("Error saving payment:", error);
+        res
+          .status(500)
+          .send({ success: false, message: "Internal server error" });
+      }
     });
 
     // Send a ping to confirm a successful connection
