@@ -33,6 +33,7 @@ async function run() {
     const userCollection = db.collection("users");
     const paymentCollection = db.collection("payments");
     const roleCollection = db.collection("roleRequests");
+    const favoritesCollection = db.collection("favorites");
 
     // get all donations and also using limit
     app.get("/donations", async (req, res) => {
@@ -215,6 +216,84 @@ async function run() {
       }
 
       res.send({ exists: false });
+    });
+
+    // post a user favoritesCollection
+    app.post("/favorites", async (req, res) => {
+      const { userEmail, donationId } = req.body;
+
+      // Prevent duplicate
+      const exists = await favoritesCollection.findOne({
+        userEmail,
+        donationId,
+      });
+      if (exists) {
+        return res.status(409).send({ message: "Already in favorites" });
+      }
+
+      const result = await favoritesCollection.insertOne({
+        userEmail,
+        donationId,
+      });
+
+      res.send(result);
+    });
+
+    // get the user specific favorites
+    app.get("/favorites", async (req, res) => {
+      const email = req.query.email;
+
+      // Runs a MongoDB aggregation pipeline on the favoritesCollection and converts the result to an array.
+      const favorites = await favoritesCollection
+        .aggregate([
+          // This $match filters documents in the favorites collection by user:
+          { $match: { userEmail: email } },
+          {
+            // Convert donationId from string to ObjectId
+            $addFields: {
+              donationObjId: { $toObjectId: "$donationId" },
+            },
+          },
+          {
+            $lookup: {
+              from: "donations", // Join with "donations" collection
+              localField: "donationObjId", // Field in favorites collection
+              foreignField: "_id", // Match it with _id in donations
+              as: "donation", // Output joined result as "donation" array
+            },
+          },
+          // Before unwind
+          // { donation: [ { title: "Pizza", ... } ] }
+
+          // After unwind
+          // { donation: { title: "Pizza", ... } }
+
+          { $unwind: "$donation" },
+
+          {
+            $project: {
+              _id: 0, // Exclude the internal MongoDB _id field
+              donation: 1, // Include full donation object
+              savedAt: 1, // Include the saved timestamp
+            },
+          },
+        ])
+        .toArray();
+
+      res.send(favorites);
+    });
+    // delete from favorites
+    app.delete("/favorites/:id", async (req, res) => {
+      const { email } = req.query;
+      const id = req.params.id;
+      // console.log(email, id);
+
+      const result = await favoritesCollection.deleteOne({
+        userEmail: email,
+        donationId: id,
+      });
+
+      res.send(result);
     });
 
     // Send a ping to confirm a successful connection
