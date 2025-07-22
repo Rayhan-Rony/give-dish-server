@@ -34,6 +34,7 @@ async function run() {
     const paymentCollection = db.collection("payments");
     const roleCollection = db.collection("roleRequests");
     const favoritesCollection = db.collection("favorites");
+    const reviewsCollection = db.collection("reviews");
 
     // get all donations and also using limit
     app.get("/donations", async (req, res) => {
@@ -293,6 +294,84 @@ async function run() {
         donationId: id,
       });
 
+      res.send(result);
+    });
+
+    // post review api
+    app.post("/reviews", async (req, res) => {
+      const review = req.body;
+
+      try {
+        // Convert donationId to ObjectId for consistency
+        review.donationId = new ObjectId(review.donationId);
+
+        const result = await reviewsCollection.insertOne(review);
+        res.send(result);
+      } catch (error) {
+        console.error("Error posting review:", error);
+        res.status(500).send({ message: "Internal Server Error" });
+      }
+    });
+    // GET all reviews for a specific donation
+    app.get("/reviews", async (req, res) => {
+      const donationId = req.query.donationId;
+
+      try {
+        const reviews = await reviewsCollection
+          .find({ donationId: new ObjectId(donationId) })
+          .sort({ date: -1 }) // newest first
+          .toArray();
+        res.send(reviews);
+      } catch (error) {
+        console.error("Error loading reviews:", error);
+        res.status(500).send({ message: "Failed to fetch reviews" });
+      }
+    });
+
+    // get user specific reviews
+    app.get("/reviews/user", async (req, res) => {
+      const email = req.query.email;
+
+      try {
+        const reviewsWithDonationInfo = await reviewsCollection
+          .aggregate([
+            { $match: { email } }, // Filter reviews by user email
+            {
+              $lookup: {
+                from: "donations", // donations collection to join
+                localField: "donationId", // field in reviews
+                foreignField: "_id", // field in donations
+                as: "donationDetails", // output array field
+              },
+            },
+            { $unwind: "$donationDetails" }, // flatten the donationDetails array
+            {
+              $project: {
+                _id: 1,
+                description: 1,
+                rating: 1,
+                review_at: 1,
+                donationId: 1,
+                // Include the desired donation fields
+                donationTitle: "$donationDetails.title",
+                restaurantName: "$donationDetails.restaurant",
+              },
+            },
+          ])
+          .toArray();
+
+        res.send(reviewsWithDonationInfo);
+      } catch (error) {
+        console.error("Error fetching reviews with donation info:", error);
+        res.status(500).send({ error: "Internal server error" });
+      }
+    });
+    // DELETE /reviews/:id
+    app.delete("/reviews/:id", async (req, res) => {
+      const { id } = req.params;
+      const result = await reviewsCollection.deleteOne({
+        _id: new ObjectId(id),
+      });
       res.send(result);
     });
 
