@@ -374,6 +374,51 @@ async function run() {
       });
       res.send(result);
     });
+    app.get("/transactions", async (req, res) => {
+      try {
+        const email = req.query.email;
+
+        const result = await paymentCollection
+          .aggregate([
+            {
+              $match: { email },
+            },
+            {
+              $lookup: {
+                from: "roleRequests", // the other collection
+                localField: "email", // field in transactions
+                foreignField: "email", // field in roleRequests
+                as: "roleInfo", // array of matched documents
+              },
+            },
+            {
+              $unwind: {
+                path: "$roleInfo",
+                preserveNullAndEmptyArrays: true, // in case no roleRequest found
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                email: 1,
+                transactionId: 1,
+                amount: 1,
+                paid_At: 1,
+                status: "$roleInfo.status", // project status from joined roleRequest
+              },
+            },
+            {
+              $sort: { date: -1 },
+            },
+          ])
+          .toArray();
+
+        res.send(result);
+      } catch (error) {
+        console.error("Aggregation error:", error);
+        res.status(500).send({ error: "Internal Server Error" });
+      }
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
