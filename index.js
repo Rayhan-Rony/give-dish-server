@@ -46,7 +46,7 @@ async function run() {
           cursor = cursor.limit(limit);
         }
 
-        const donations = await cursor.toArray();
+        const donations = await cursor.sort({ created_at: -1 }).toArray();
         res.send(donations);
       } catch (error) {
         res.status(500).send({ error: "Failed to fetch donations" });
@@ -79,6 +79,38 @@ async function run() {
         message: "Donation added successfully",
         insertedId: result.insertedId,
       });
+    });
+    // update the dontions
+    app.patch("/donations/:id", async (req, res) => {
+      const { id } = req.params;
+      const updatedDonation = req.body;
+
+      try {
+        const result = await donationCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updatedDonation }
+        );
+
+        res.send(result);
+      } catch (error) {
+        console.error("Error updating donation:", error);
+        res.status(500).send({ error: "Failed to update donation" });
+      }
+    });
+    // delete donations
+    app.delete("/donations/:id", async (req, res) => {
+      const donationId = req.params.id;
+
+      try {
+        const result = await donationCollection.deleteOne({
+          _id: new ObjectId(donationId),
+        });
+
+        res.send(result); // result.deletedCount will be 1 if deletion was successful
+      } catch (error) {
+        console.error("Delete donation error:", error);
+        res.status(500).send({ error: "Failed to delete donation" });
+      }
     });
 
     // GET /donations/restaurant?email=b@gmail.com
@@ -374,6 +406,8 @@ async function run() {
       });
       res.send(result);
     });
+
+    // transactions history
     app.get("/transactions", async (req, res) => {
       try {
         const email = req.query.email;
