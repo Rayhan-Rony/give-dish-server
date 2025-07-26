@@ -35,6 +35,7 @@ async function run() {
     const roleCollection = db.collection("roleRequests");
     const favoritesCollection = db.collection("favorites");
     const reviewsCollection = db.collection("reviews");
+    const requestCollection = db.collection("requests");
 
     // get all donations and also using limit
     app.get("/donations", async (req, res) => {
@@ -451,6 +452,53 @@ async function run() {
       } catch (error) {
         console.error("Aggregation error:", error);
         res.status(500).send({ error: "Internal Server Error" });
+      }
+    });
+    // POST /requests
+    app.post("/requests", async (req, res) => {
+      const request = req.body;
+      const result = await requestCollection.insertOne(request);
+      res.send(result);
+    });
+    app.get("/donation-requests/single", async (req, res) => {
+      const { donationId, email } = req.query;
+      const request = await requestCollection.findOne({
+        donationId,
+        charityEmail: email,
+      });
+      res.send(request);
+    });
+    // PATCH /donation-requests/:id
+    app.patch("/donation-requests/:id", async (req, res) => {
+      const { id } = req.params;
+      const updateData = req.body;
+
+      try {
+        // Step 1: Update requestCollection
+        const requestUpdate = await requestCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updateData }
+        );
+
+        // Step 2: Get the updated request to find the donationId
+        const requestDoc = await requestCollection.findOne({
+          _id: new ObjectId(id),
+        });
+
+        // Step 3: Update donationCollection using donationId from requestDoc
+        const donationUpdate = await donationCollection.updateOne(
+          { _id: new ObjectId(requestDoc.donationId) },
+          { $set: { status: updateData.status } }
+        );
+
+        res.send({
+          message: "Both collections updated successfully",
+          requestUpdate,
+          donationUpdate,
+        });
+      } catch (error) {
+        console.error("Error updating collections:", error);
+        res.status(500).send({ error: "Failed to update records" });
       }
     });
 
