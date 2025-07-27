@@ -502,6 +502,25 @@ async function run() {
       }
     });
 
+    // my request
+    app.get("/donation-requests/user/:email", async (req, res) => {
+      const { email } = req.params;
+      const result = await requestCollection
+        .find({
+          charityEmail: email,
+        })
+        .toArray();
+      res.send(result);
+    });
+    // delete Request
+    app.delete("/donation-requests/:id", async (req, res) => {
+      const { id } = req.params;
+      const result = await requestCollection.deleteOne({
+        _id: new ObjectId(id),
+        status: "Pending", // Prevent deletion of Accepted/Rejected
+      });
+      res.send(result);
+    });
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
