@@ -562,6 +562,17 @@ async function run() {
 
       res.send(result);
     });
+    // Only show picked up donations for the logged-in charity
+    app.get("/donation-requests/picked-up", async (req, res) => {
+      const email = req.query.email; // or from token: req.decoded.email
+      const query = {
+        charityEmail: email,
+        status: "Picked Up",
+      };
+
+      const result = await requestCollection.find(query).toArray();
+      res.send(result);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
