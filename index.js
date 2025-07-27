@@ -521,6 +521,48 @@ async function run() {
       });
       res.send(result);
     });
+    // for my pickups
+    app.get("/donation-requests/charity/:email", async (req, res) => {
+      const { email } = req.params;
+      const result = await requestCollection
+        .find({ charityEmail: email })
+        .toArray();
+      res.send(result);
+    });
+    // restaurant specific donations request
+    app.get("/donation-requests/restaurant", async (req, res) => {
+      const queryEmail = req.query.email;
+      const query = { restaurantEmail: queryEmail };
+
+      const result = await requestCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    // update the request status
+    app.patch("/donation-requests/status/:id", async (req, res) => {
+      const { id } = req.params;
+      const { status, donationId } = req.body;
+
+      const result = await requestCollection.updateOne(
+        { _id: new ObjectId(id) },
+        { $set: { status } }
+      );
+
+      // If accepted, reject others for same donationId
+      if (status === "Accepted") {
+        await requestCollection.updateMany(
+          {
+            donationId,
+            _id: { $ne: new ObjectId(id) },
+            status: "Pending",
+          },
+          { $set: { status: "Rejected" } }
+        );
+      }
+
+      res.send(result);
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
