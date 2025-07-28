@@ -36,6 +36,7 @@ async function run() {
     const favoritesCollection = db.collection("favorites");
     const reviewsCollection = db.collection("reviews");
     const requestCollection = db.collection("requests");
+    const featuredCollection = db.collection("featured");
 
     // get all donations and also using limit
     app.get("/donations", async (req, res) => {
@@ -627,6 +628,27 @@ async function run() {
       const result = await requestCollection.deleteOne({
         _id: new ObjectId(id),
       });
+      res.send(result);
+    });
+    // GET /donations/verified
+    app.get("/donations/verified/status", async (req, res) => {
+      const verifiedDonations = await donationCollection
+        .find({ status: "Verified" })
+        .toArray();
+      res.send(verifiedDonations);
+    });
+    // POST /featured-donations
+    app.post("/featured-donations", async (req, res) => {
+      const donation = req.body;
+      const alreadyFeatured = await featuredCollection.findOne({
+        _id: donation._id,
+      });
+
+      if (alreadyFeatured) {
+        return res.status(400).send({ message: "Already featured" });
+      }
+
+      const result = await featuredCollection.insertOne(donation);
       res.send(result);
     });
 
