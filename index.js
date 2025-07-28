@@ -81,10 +81,11 @@ async function run() {
         insertedId: result.insertedId,
       });
     });
-    // update the dontions
+    // update the donations
     app.patch("/donations/:id", async (req, res) => {
       const { id } = req.params;
       const updatedDonation = req.body;
+      console.log(updatedDonation);
 
       try {
         const result = await donationCollection.updateOne(
@@ -151,7 +152,8 @@ async function run() {
         const email = req.query.email;
 
         if (!email) {
-          return res.status(400).send({ message: "Email query is required" });
+          const users = await userCollection.find().toArray();
+          return res.send(users);
         }
 
         const user = await userCollection.findOne({ email });
@@ -571,6 +573,23 @@ async function run() {
       };
 
       const result = await requestCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    // PATCH /users/:id
+    app.patch("/users/:id", async (req, res) => {
+      const id = req.params.id;
+      const { role } = req.body;
+      const result = await userCollection.updateOne(
+        { _id: new ObjectId(id) },
+        { $set: { role } }
+      );
+      res.send(result);
+    });
+    // DELETE /users/:id
+    app.delete("/users/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await userCollection.deleteOne({ _id: new ObjectId(id) });
       res.send(result);
     });
 
