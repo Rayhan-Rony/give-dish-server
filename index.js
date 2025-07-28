@@ -592,6 +592,30 @@ async function run() {
       const result = await userCollection.deleteOne({ _id: new ObjectId(id) });
       res.send(result);
     });
+    // GET /role-requests
+    app.get("/role-requests", async (req, res) => {
+      const requests = await roleCollection.find().toArray();
+      res.send(requests);
+    });
+    // PATCH /users with query email
+    app.patch("/users", async (req, res) => {
+      const { role } = req.body;
+      const result = await userCollection.updateOne(
+        { email: req.query.email },
+        { $set: { role } }
+      );
+      res.send(result);
+    });
+
+    // PATCH /role-requests/:id
+    app.patch("/role-requests/:id", async (req, res) => {
+      const { status } = req.body;
+      const result = await roleCollection.updateOne(
+        { _id: new ObjectId(req.params.id) },
+        { $set: { status } }
+      );
+      res.send(result);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
