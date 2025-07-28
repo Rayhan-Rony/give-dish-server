@@ -616,6 +616,19 @@ async function run() {
       );
       res.send(result);
     });
+    // GET /donation-requests
+    app.get("/donation-requests", async (req, res) => {
+      const result = await requestCollection.find().toArray();
+      res.send(result);
+    });
+    // DELETE /donation-requests with query
+    app.delete("/donation-requests", async (req, res) => {
+      const id = req.query.id;
+      const result = await requestCollection.deleteOne({
+        _id: new ObjectId(id),
+      });
+      res.send(result);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
