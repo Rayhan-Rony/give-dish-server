@@ -666,6 +666,13 @@ async function run() {
         res.status(500).send({ message: "Failed to fetch charity requests" });
       }
     });
+    // GET /donations/verified
+    app.get("/donations/verified/post", async (req, res) => {
+      const donations = await donationCollection
+        .find({ status: "Verified" })
+        .toArray();
+      res.send(donations);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
