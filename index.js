@@ -27,7 +27,7 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    await client.connect();
+    // await client.connect();
     const db = client.db("giveDish");
     const donationCollection = db.collection("donations");
     const userCollection = db.collection("users");
@@ -651,15 +651,30 @@ async function run() {
       const result = await featuredCollection.insertOne(donation);
       res.send(result);
     });
+    // ✅ GET latest 3 charity requests
+    app.get("/charity-requests/latest", async (req, res) => {
+      try {
+        const latestRequests = await requestCollection
+          .find()
+          .sort({
+            requestedAt: -1,
+          })
+          .limit(3)
+          .toArray();
+        res.send(latestRequests);
+      } catch (err) {
+        res.status(500).send({ message: "Failed to fetch charity requests" });
+      }
+    });
 
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log(
-      "Pinged your deployment. You successfully connected to MongoDB!"
-    );
-  } catch (err) {
-    // console.error("❌ MongoDB connection failed:", err);
-  }
+  //   await client.db("admin").command({ ping: 1 });
+  //   console.log(
+  //     "Pinged your deployment. You successfully connected to MongoDB!"
+  //   );
+  // } catch (err) {
+  //   // console.error("❌ MongoDB connection failed:", err);
+  // }
 }
 run().catch(console.dir);
 
