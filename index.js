@@ -39,21 +39,21 @@ async function run() {
     const featuredCollection = db.collection("featured");
 
     // get all donations and also using limit
-    app.get("/donations", async (req, res) => {
-      try {
-        const limit = parseInt(req.query.limit); // e.g., /donations?limit=8
-        let cursor = donationCollection.find();
+    // app.get("/donations", async (req, res) => {
+    //   try {
+    //     const limit = parseInt(req.query.limit); // e.g., /donations?limit=8
+    //     let cursor = donationCollection.find();
 
-        if (limit) {
-          cursor = cursor.limit(limit);
-        }
+    //     if (limit) {
+    //       cursor = cursor.limit(limit);
+    //     }
 
-        const donations = await cursor.sort({ created_at: -1 }).toArray();
-        res.send(donations);
-      } catch (error) {
-        res.status(500).send({ error: "Failed to fetch donations" });
-      }
-    });
+    //     const donations = await cursor.sort({ created_at: -1 }).toArray();
+    //     res.send(donations);
+    //   } catch (error) {
+    //     res.status(500).send({ error: "Failed to fetch donations" });
+    //   }
+    // });
     // Get single donation by ID
     app.get("/donations/:id", async (req, res) => {
       try {
