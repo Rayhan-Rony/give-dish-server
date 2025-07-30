@@ -664,7 +664,7 @@ async function run() {
     // GET /donations/verified
     app.get("/donations/verified/post", async (req, res) => {
       const donations = await donationCollection
-        .find({ status: "Verified" })
+        .find({ vStatus: "Verified" })
         .toArray();
       res.send(donations);
     });
@@ -682,6 +682,19 @@ async function run() {
       } catch (error) {
         res.status(500).send({ error: "Failed to fetch featured donations" });
       }
+    });
+
+    app.patch("/donations/status/update/:id", async (req, res) => {
+      const { status } = req.body;
+      const updateResult = await donationCollection.updateOne(
+        { _id: new ObjectId(req.params.id) },
+        { $set: { status } }
+      );
+      const result = await featuredCollection.updateOne(
+        { _id: req.params.id },
+        { $set: { status } }
+      );
+      res.send(result);
     });
 
     // Send a ping to confirm a successful connection
