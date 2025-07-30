@@ -673,6 +673,22 @@ async function run() {
         .toArray();
       res.send(donations);
     });
+    // GET /donations/featured?limit=8
+    app.get("/donations/featured", async (req, res) => {
+      try {
+        const limit = parseInt(req.query.limit) || 8;
+
+        const donations = await featuredCollection
+          .find()
+          .sort({ created_at: -1 }) // Sort by latest first
+          .limit(limit)
+          .toArray();
+
+        res.send(donations);
+      } catch (error) {
+        res.status(500).send({ error: "Failed to fetch featured donations" });
+      }
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
