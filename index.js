@@ -669,7 +669,7 @@ async function run() {
       res.send(donations);
     });
     // GET /donations/featured?limit=8
-    app.get("/donations/featured", async (req, res) => {
+    app.get("/donations/featured/home", async (req, res) => {
       const limit = parseInt(req.query.limit) || 8;
       try {
         const donations = await featuredCollection
