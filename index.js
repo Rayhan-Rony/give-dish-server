@@ -675,9 +675,8 @@ async function run() {
     });
     // GET /donations/featured?limit=8
     app.get("/donations/featured", async (req, res) => {
+      const limit = parseInt(req.query.limit) || 8;
       try {
-        const limit = parseInt(req.query.limit) || 8;
-
         const donations = await featuredCollection
           .find()
           .sort({ created_at: -1 }) // Sort by latest first
