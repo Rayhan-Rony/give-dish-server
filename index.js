@@ -628,7 +628,7 @@ async function run() {
     // GET /donations/verified
     app.get("/donations/verified/status", async (req, res) => {
       const verifiedDonations = await donationCollection
-        .find({ status: "Verified" })
+        .find({ vStatus: "Verified" })
         .toArray();
       res.send(verifiedDonations);
     });
